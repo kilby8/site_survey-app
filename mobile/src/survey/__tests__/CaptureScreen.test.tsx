@@ -94,6 +94,8 @@ describe("CaptureScreen", () => {
     expect(screen.queryByText("Roof plane A")).toBeNull();
   });
 
+  // Renders and fills every required item of the survey, so it grows with the blueprint (7.1 s on a
+  // Windows PC after the Solrite fields): its own timeout, not a global one.
   it("blocks submit until every gap is filled or skipped with a reason, then submits once", async () => {
     render(<CaptureScreen surveyId="s1" />);
     await screen.findByText("Project Arrival");
@@ -118,7 +120,7 @@ describe("CaptureScreen", () => {
     });
     await waitFor(() => expect(mockSubmit).toHaveBeenCalledWith("s1"));
     expect(mockReplace).toHaveBeenCalledWith("/survey/s1");
-  });
+  }, 20_000);
 
   it("requires a real reason (3+ characters) to skip", async () => {
     render(<CaptureScreen surveyId="s1" />);

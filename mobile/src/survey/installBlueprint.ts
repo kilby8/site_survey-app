@@ -228,7 +228,11 @@ const SOLRITE_INSTALL_SECTIONS: SectionDef[] = [
     id: "sr_roof",
     title: "Solrite · Roof PV array & structure",
     showIf: onlyFor(SOLRITE_PV),
-    fields: [],
+    fields: [
+      { id: "sr_asbuilt_tilt_deg", label: "As-built tilt, array 1", kind: "number", unit: "°", keyboard: "decimal-pad", min: 0, max: 90, help: "Inclinometer on the modules (no phone apps). Must be within ±5° of the design" },
+      { id: "sr_asbuilt_azimuth_deg", label: "As-built azimuth, array 1", kind: "azimuth", unit: "°", min: 0, max: 359, help: "Must be within ±5° of the design. South = 180°" },
+      { id: "sr_asbuilt_more", label: "Other arrays: tilt / azimuth", kind: "multiline", placeholder: "Array 2: 22° / 185°" },
+    ],
     slots: [
       v2({ id: "sr_racking", label: "Racking assembly, each (before modules)", hint: "Rail, attachment and flashing on EACH assembly before modules; manufacturer torque specs", req: "SR 2.1", required: true, max: 8, guide: "material" }),
       v2({ id: "sr_conduit_run", label: "Conduit run, incl. attic", hint: "Every transition and connection along the whole run, attic too", req: "SR 2.2", required: true, max: 8, guide: "attic" }),

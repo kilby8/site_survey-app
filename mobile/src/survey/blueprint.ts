@@ -163,6 +163,43 @@ export const OBSTRUCTIONS = [
   "None",
 ];
 
+/** Panels Solrite's design guide (SE-0008) sends to a mandatory panel upgrade on a battery-backed job. */
+export const PANEL_TYPE_CHECK = [
+  "None of these",
+  "FPE Stab-Lok",
+  "Zinsco",
+  "Sylvania / GTE",
+  "Pushmatic / Bulldog",
+  "Bryant",
+  "Split-bus (no main breaker)",
+  "Fuse panel",
+];
+
+export const EXISTING_SYSTEMS = [
+  "None",
+  "Owned solar",
+  "Leased / PPA solar",
+  "Existing battery",
+  "Enphase IQ System Controller",
+  "Tesla Gateway",
+];
+
+export const BESS_LOCATIONS = [
+  "Garage",
+  "Outdoors (not the south wall)",
+  "South wall (last choice)",
+  "Other",
+];
+
+export const BESS_NEARBY = [
+  "Gas meter / regulator",
+  "Water heater",
+  "HVAC unit",
+  "Combustion vent / flue",
+  "Pool / spa / hot tub",
+  "None of these",
+];
+
 const ROOF_TYPES: InstallType[] = ["roof_mount", "commercial_3phase"];
 
 export const STEPS: StepDef[] = [
@@ -232,7 +269,7 @@ export const STEPS: StepDef[] = [
           { id: "utility_provider", label: "Utility", kind: "text", placeholder: "e.g. ComEd, Ameren" },
           { id: "meter_number", label: "Meter number", kind: "text", required: true },
           { id: "service_type", label: "Service drop", kind: "choice", required: true, options: ["Overhead", "Underground"] },
-          { id: "service_amps", label: "Service size", kind: "choice", required: true, options: ["100 A", "125 A", "150 A", "200 A", "320 A", "400 A", "Other"] },
+          { id: "service_amps", label: "Service size", kind: "choice", required: true, options: ["100 A", "125 A", "150 A", "200 A", "320 A", "400 A", "Other"], help: "Read it off the main breaker or meter. Solrite: a 400 A service needs 4 consumption CTs" },
         ],
         slots: [
           { id: "utility_meter_close", label: "Meter close-up", hint: "Meter number and dials readable", required: true, guide: "meter_close", requirementId: "UTILITY-METER", usage: ["Interconnection", "Permit Site Plan"] },
@@ -257,6 +294,7 @@ export const STEPS: StepDef[] = [
         fields: [
           { id: "panel_location", label: "Panel location", kind: "choice", required: true, options: ["Garage", "Exterior", "Basement", "Utility room", "Other"] },
           { id: "panel_make", label: "Panel make", kind: "text", placeholder: "e.g. Square D, Eaton" },
+          { id: "panel_type_check", label: "Is the panel one of these?", kind: "multichoice", required: true, options: PANEL_TYPE_CHECK, help: "Any of these on a battery-backed panel means a panel upgrade (Solrite SE-0008)" },
           { id: "main_breaker_amps", label: "Main breaker", kind: "number", unit: "A", required: true, min: 0, max: 2000, keyboard: "numeric" },
           { id: "bus_rating_amps", label: "Bus rating", kind: "number", unit: "A", required: true, min: 0, max: 2000, keyboard: "numeric" },
           { id: "open_slots", label: "Open breaker spaces", kind: "number", min: 0, max: 84, keyboard: "numeric" },
@@ -276,9 +314,38 @@ export const STEPS: StepDef[] = [
         fields: [
           { id: "sub_panel_present", label: "Is there a sub panel?", kind: "yesno", required: true },
           { id: "sub_panel_amps", label: "Sub panel rating", kind: "number", unit: "A", required: true, keyboard: "numeric", showIf: { field: "sub_panel_present", equals: true } },
+          { id: "sub_panel_make", label: "Sub panel make", kind: "text", placeholder: "e.g. Square D, Eaton", showIf: { field: "sub_panel_present", equals: true } },
+          { id: "sub_panel_type_check", label: "Is the sub panel one of these?", kind: "multichoice", required: true, options: PANEL_TYPE_CHECK, help: "Sub panels and range panels count too", showIf: { field: "sub_panel_present", equals: true } },
         ],
         slots: [
           { id: "elec_sub_panel", label: "Sub panel, door open", hint: "Breakers and rating label", required: true, guide: "subpanel", requirementId: "ELEC-SUBPANEL", usage: ["SLD"], showIf: { field: "sub_panel_present", equals: true } },
+        ],
+      },
+      {
+        id: "existing_systems",
+        title: "Existing systems & battery",
+        fields: [
+          { id: "existing_systems", label: "Already on site", kind: "multichoice", required: true, options: EXISTING_SYSTEMS, help: "Solrite won't take a job that already has a battery, an Enphase IQ System Controller, a Tesla Gateway or leased / PPA solar" },
+          { id: "battery_planned", label: "Battery in this job?", kind: "yesno", required: true },
+        ],
+        slots: [],
+      },
+      {
+        id: "battery_site",
+        title: "Battery location",
+        showIf: { field: "battery_planned", equals: true },
+        fields: [
+          { id: "bess_location", label: "Where the battery goes", kind: "choice", required: true, options: BESS_LOCATIONS, help: "Garage first, then outdoors; the south wall only if nothing else works" },
+          { id: "bess_direct_sun", label: "Direct sun on that spot?", kind: "yesno", required: true },
+          { id: "bess_nearby", label: "Within 10 ft of the battery spot", kind: "multichoice", required: true, options: BESS_NEARBY },
+          { id: "bess_gas_in", label: "Distance to gas meter / regulator", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in or more (NFPA 855 / Solrite SE-0008)", showIf: { field: "bess_nearby", includesAny: ["Gas meter / regulator"] } },
+          { id: "bess_water_heater_in", label: "Distance to water heater", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in or more", showIf: { field: "bess_nearby", includesAny: ["Water heater"] } },
+          { id: "bess_hvac_in", label: "Distance to HVAC unit", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in or more", showIf: { field: "bess_nearby", includesAny: ["HVAC unit"] } },
+          { id: "bess_vent_in", label: "Distance to combustion vent / flue", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in (3 ft) or more", showIf: { field: "bess_nearby", includesAny: ["Combustion vent / flue"] } },
+          { id: "bess_pool_ft", label: "Distance to pool / spa / hot tub", kind: "number", unit: "ft", required: true, min: 0, max: 50, keyboard: "decimal-pad", help: "Need 5 ft or more", showIf: { field: "bess_nearby", includesAny: ["Pool / spa / hot tub"] } },
+        ],
+        slots: [
+          { id: "elec_bess_location", label: "Battery spot", hint: "The wall or floor where the battery goes, with what's around it", required: true, max: 3, guide: "wide", requirementId: "ELEC-BESS-LOCATION", usage: ["Permit Site Plan", "SLD"] },
         ],
       },
     ],
@@ -316,7 +383,8 @@ export const STEPS: StepDef[] = [
         fields: [
           { id: "rafter_size", label: "Rafter size", kind: "choice", required: true, options: ["2x4", "2x6", "2x8", "Truss", "Unknown"] },
           { id: "rafter_spacing", label: "Rafter spacing", kind: "choice", required: true, options: ["16in", "24in", "Unknown"] },
-          { id: "roof_age_years", label: "Roof age", kind: "number", unit: "yrs", min: 0, max: 100, keyboard: "numeric" },
+          { id: "roof_age_years", label: "Roof age", kind: "number", unit: "yrs", min: 0, max: 100, keyboard: "numeric", help: "Solrite: 15 years old or less" },
+          { id: "roof_life_left_years", label: "Roof life left", kind: "number", unit: "yrs", min: 0, max: 100, keyboard: "numeric", help: "Solrite: 10 years or more" },
           { id: "roof_layers", label: "Layers of roofing", kind: "choice", options: ["1", "2", "3+"] },
         ],
         slots: [
