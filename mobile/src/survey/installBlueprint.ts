@@ -323,6 +323,24 @@ const SOLRITE_FINAL_SECTIONS: SectionDef[] = [
       v2({ id: "sr_net_stickers", label: "WiFi + Admin password stickers", hint: "Photo them, then THROW THEM AWAY — none left at the customer's", req: "SR 5.10d", required: true, max: 1, guide: "label" }),
     ],
   },
+  {
+    // Commissioning evidence (Duracell training deck + Solrite master install guide, 2026-11-23; SE-0004-05
+    // 2027 additions, read 2026-12-02): plants in both Duracell portals, the 20-minute off-grid test and the
+    // E-stop test (fault F22), each visible in monitoring.
+    id: "sr_commissioning",
+    title: "Solrite · Commissioning tests",
+    showIf: onlyFor(...SOLRITE_JOBS),
+    fields: [
+      { id: "sr_portals_created", label: "Monitoring plants created", kind: "multichoice", required: true, options: ["Duracell PV2 portal", "Duracell Hybrid portal", "Not yet"], help: "Create the plant in BOTH portals before testing" },
+      { id: "sr_plant_id", label: "Plant / site ID in the portal", kind: "text", placeholder: "As shown in the Duracell portal" },
+      { id: "sr_offgrid_test", label: "20-minute off-grid test passed?", kind: "yesno", required: true, help: "Grid off for 20 minutes with the house on the battery; it must show in monitoring" },
+      { id: "sr_estop_test", label: "E-stop test: fault F22 showed?", kind: "yesno", required: true, help: "Press the E-stop; the Max Hybrid must shut down and show F22" },
+    ],
+    slots: [
+      v2({ id: "sr_offgrid_shot", label: "Off-grid test in monitoring", hint: "Screenshot of the portal showing the 20-minute off-grid run", req: "SR COMM-1", required: false, max: 2, guide: "label" }),
+      v2({ id: "sr_estop_alarm_shot", label: "E-stop alarm (F22) in monitoring", hint: "Screenshot of the F22 alarm after pressing the E-stop", req: "SR COMM-2", required: false, max: 2, guide: "label" }),
+    ],
+  },
 ];
 
 // ------------------------------------------------------------
