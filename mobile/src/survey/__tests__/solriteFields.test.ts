@@ -54,3 +54,25 @@ describe("Solrite survey fields (SE-0008 design guide)", () => {
     expect(allFieldIds()).toEqual(expect.arrayContaining(["roof_age_years", "roof_life_left_years"]));
   });
 });
+
+describe("Solrite survey fields, round 2 (12-09): mounting, network run, N/G bars, backup loads", () => {
+  it("asks mounting surface, N/G bars, router run and big loads only on a battery job", () => {
+    const d = doc();
+    expect(shownFields(d)).not.toContain("bess_mount_surface");
+    d.answers.battery_planned = true;
+    const ids = shownFields(d);
+    expect(ids).toEqual(expect.arrayContaining(["bess_mount_surface", "ng_bar_check", "router_location", "router_to_bess_ft", "backup_big_loads"]));
+    expect(ids).not.toContain("largest_motor_lra");
+  });
+
+  it("asks the largest motor's LRA and its nameplate only when a big load is picked", () => {
+    const d = doc();
+    d.answers.battery_planned = true;
+    d.answers.backup_big_loads = ["None of these"];
+    expect(shownFields(d)).not.toContain("largest_motor_lra");
+    d.answers.backup_big_loads = ["Central AC / heat pump"];
+    expect(shownFields(d)).toContain("largest_motor_lra");
+    const slots = sectionInstances(d, electrical).flatMap((i) => i.slots);
+    expect(slots.find((s) => s.id === "elec_motor_label")?.required).toBe(false);
+  });
+});

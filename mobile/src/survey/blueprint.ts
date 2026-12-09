@@ -191,6 +191,37 @@ export const BESS_LOCATIONS = [
   "Other",
 ];
 
+/** What the battery would hang on or stand on (Solrite SE-0008 + Duracell architecture article, read 2026-12-02). */
+export const BESS_MOUNT_SURFACES = [
+  "Wood-framed wall (studs)",
+  "Siding over wood framing",
+  "Brick veneer",
+  "Concrete / block wall",
+  "Drywall only, no framing behind",
+  "Floor / concrete pad",
+  "Other",
+];
+
+/** Big loads the battery would have to start or carry in backup (Solrite: LRA check vs 12 kW / 24 kW surge). */
+export const BACKUP_BIG_LOADS = [
+  "Central AC / heat pump",
+  "Electric furnace / heat strips",
+  "Well pump",
+  "Electric range / oven",
+  "Electric water heater",
+  "Electric dryer",
+  "EV charger",
+  "Pool / spa pump",
+  "None of these",
+];
+
+/** Neutral / ground bars in the panels the battery protects (Solrite Duracell architecture article, Nov 2026). */
+export const NG_BAR_CHECK = [
+  "OK: no double lugs, 3 or fewer per bar",
+  "Double lugs or more than 3 on a bar",
+  "Couldn't see the bars",
+];
+
 export const BESS_NEARBY = [
   "Gas meter / regulator",
   "Water heater",
@@ -343,9 +374,16 @@ export const STEPS: StepDef[] = [
           { id: "bess_hvac_in", label: "Distance to HVAC unit", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in or more", showIf: { field: "bess_nearby", includesAny: ["HVAC unit"] } },
           { id: "bess_vent_in", label: "Distance to combustion vent / flue", kind: "number", unit: "in", required: true, min: 0, max: 600, keyboard: "numeric", help: "Need 36 in (3 ft) or more", showIf: { field: "bess_nearby", includesAny: ["Combustion vent / flue"] } },
           { id: "bess_pool_ft", label: "Distance to pool / spa / hot tub", kind: "number", unit: "ft", required: true, min: 0, max: 50, keyboard: "decimal-pad", help: "Need 5 ft or more", showIf: { field: "bess_nearby", includesAny: ["Pool / spa / hot tub"] } },
+          { id: "bess_mount_surface", label: "What the battery mounts on", kind: "choice", required: true, options: BESS_MOUNT_SURFACES, help: "Solrite: towers go into studs; drywall is never structural; brick veneer means a concrete pad; wall batteries need support legs" },
+          { id: "ng_bar_check", label: "Neutral / ground bars (panels the battery backs up)", kind: "choice", required: true, options: NG_BAR_CHECK, help: "Solrite: no double-lugged neutral or ground, at most 3 conductors per bar" },
+          { id: "router_location", label: "Where the internet router is", kind: "text", placeholder: "e.g. basement office" },
+          { id: "router_to_bess_ft", label: "Router to battery spot, cable run", kind: "number", unit: "ft", min: 0, max: 1000, keyboard: "numeric", help: "Solrite: over 75 ft must be a hard-wired Ethernet run (no wireless link)" },
+          { id: "backup_big_loads", label: "Big loads in backup", kind: "multichoice", required: true, options: BACKUP_BIG_LOADS, help: "Max Hybrid 15: 12 kW continuous, 24 kW surge (10 s)" },
+          { id: "largest_motor_lra", label: "Largest motor LRA (from its label)", kind: "number", unit: "A", min: 0, max: 500, keyboard: "numeric", help: "Locked-rotor amps on the AC / heat pump / well pump nameplate", showIf: { field: "backup_big_loads", hasOtherThan: ["None of these"] } },
         ],
         slots: [
           { id: "elec_bess_location", label: "Battery spot", hint: "The wall or floor where the battery goes, with what's around it", required: true, max: 3, guide: "wide", requirementId: "ELEC-BESS-LOCATION", usage: ["Permit Site Plan", "SLD"] },
+          { id: "elec_motor_label", label: "Largest motor nameplate", hint: "AC condenser, heat pump or well pump label with the LRA readable", required: false, max: 2, guide: "label", requirementId: "ELEC-MOTOR-LRA", usage: ["SLD"], showIf: { field: "backup_big_loads", hasOtherThan: ["None of these"] } },
         ],
       },
     ],
